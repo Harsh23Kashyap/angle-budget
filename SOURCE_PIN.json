@@ -1,0 +1,12 @@
+{
+  "paper": "https://openaccess.thecvf.com/content_iccv_2015/papers/Kadambi_Polarized_3D_High-Quality_ICCV_2015_paper.pdf",
+  "sha256": "e6a749382757db9e474b2bb2097e3d6fa21e5a77033d8373ff6603ffcba860df",
+  "paper_pages": 9,
+  "text_lines": 669,
+  "original_project": "https://www.media.mit.edu/~achoo/polar3D/",
+  "retrieval": "Redirected to https://web.media.mit.edu/~achoo/polar3D/ then404",
+  "supplement": "No supplementlink inCVFpaperpage;originalproject unavailable;notread",
+  "code_data": "Originalcode/datasetnotobtained orrun;unrelatedPolar3Drepositoriesnotused",
+  "lab": "https://visual.ee.ucla.edu/",
+  "lab_retrieval": "TLS hostname mismatch;not bypassed"
+}
