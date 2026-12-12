@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Angle Budget · Three simulated exposures</title>
+    <meta
+      name="description"
+      content="An equal-frame-budget polarization measurement study related to Achuta Kadambi’s work, with calibration-aware angle plans and explicit model limits."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#desk">Skip to acquisition workbench</a>
+    <header>
+      <a class="brand" href="#">Angle Budget</a>
+      <nav aria-label="Main">
+        <a href="#study">Study notes</a
+        ><a href="https://github.com/Harsh23Kashyap/angle-budget"
+          >Code & evidence</a
+        ><button id="theme">Light mode</button>
+      </nav>
+    </header>
+    <main>
+      <section class="opening">
+        <div>
+          <p class="eyebrow">
+            A simulation extension related to Achuta Kadambi and colleagues’
+            Polarized 3D
+          </p>
+          <h1>Three angles.<br />A small gain,<br /><em>with limits.</em></h1>
+          <p class="lead">
+            Could a noise-aware planner choose better polarizer angles? In the
+            registered simulation, it reduced axial-angle error by 0.092°
+            against an optimized balanced design.
+          </p>
+          <a class="action" href="#desk"
+            >Inspect a simulated acquisition
+            <span aria-hidden="true">↘</span></a
+          >
+        </div>
+        <div class="finding">
+          <p class="number">5 <span>improved · 7 tied</span></p>
+          <p>
+            Across the twelve authored noise profiles in the primary setting.
+            Conditional interval for the mean difference: −0.172° to −0.024°.
+          </p>
+          <hr />
+          <p>
+            <strong
+              >The planner was worse in 41 of 288 broader settings.</strong
+            >
+            The same three-frame budget applies to every policy. This is not a
+            measured camera or depth-reconstruction gain.
+          </p>
+          <p class="small">
+            All noise profiles are authored, not calibrated on hardware. The
+            original capture data and implementation were unavailable.
+          </p>
+        </div>
+      </section>
+      <section id="desk" aria-labelledby="desk-title">
+        <div class="desk-heading">
+          <div>
+            <p class="eyebrow">Acquisition workbench · saved simulation</p>
+            <h2 id="desk-title">Choose a profile. Follow three frames.</h2>
+          </div>
+          <div>
+            <button id="json" disabled>Export review</button>
+            <button id="csv" disabled>Download angle plan</button>
+          </div>
+        </div>
+        <p id="status" role="status">Loading saved simulation…</p>
+        <button id="retry" hidden>Retry saved evidence</button>
+        <div id="workspace" hidden>
+          <section aria-label="Authored noise profiles">
+            <h3>Relative noise profile</h3>
+            <div id="profiles" class="profile-grid"></div>
+          </section>
+          <div class="controls">
+            <fieldset>
+              <legend>Global noise σ</legend>
+              <div id="noise">
+                <button data-value="0.005">0.005</button
+                ><button data-value="0.02">0.02</button
+                ><button data-value="0.08">0.08</button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Degree of polarization</legend>
+              <div id="rho">
+                <button data-value="0.01">0.01</button
+                ><button data-value="0.05">0.05</button
+                ><button data-value="0.2">0.2</button
+                ><button data-value="0.6">0.6</button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Mean-model condition</legend>
+              <div id="gain">
+                <button data-value="0">Matched</button
+                ><button data-value="0.03">3% gain ripple</button>
+              </div>
+            </fieldset>
+          </div>
+          <div class="order-bar">
+            <fieldset>
+              <legend>Three-frame policy</legend>
+              <div id="policies">
+                <button data-value="fixed">Fixed balanced</button
+                ><button data-value="rotated">Optimized balanced</button
+                ><button data-value="planned">Noise-aware plan</button>
+              </div>
+            </fieldset>
+            <button id="replay">Replay three selected frames</button>
+          </div>
+          <p id="condition"></p>
+          <dl class="scores" id="scores"></dl>
+          <p id="difference" role="status"></p>
+          <div class="instrument-grid">
+            <section>
+              <h3>Selected filter angles</h3>
+              <div
+                class="chart dial-chart"
+                role="region"
+                aria-label="Polarizer angle plan"
+                tabindex="0"
+              >
+                <svg
+                  id="dial"
+                  viewBox="0 0 420 360"
+                  role="img"
+                  aria-labelledby="dial-title"
+                ></svg>
+              </div>
+              <p id="angles"></p>
+            </section>
+            <section>
+              <h3>Phase error across the saved census</h3>
+              <div
+                class="chart"
+                role="region"
+                aria-label="Phase error chart, horizontally scrollable"
+                tabindex="0"
+              >
+                <svg
+                  id="errors"
+                  viewBox="0 0 760 350"
+                  role="img"
+                  aria-labelledby="errors-title"
+                ></svg>
+              </div>
+              <p class="small">
+                Mean absolute axial error in degrees, over 128 replicates at
+                each true phase. All three policies are shown on the same axis.
+              </p>
+            </section>
+          </div>
+          <p class="small">
+            The planner minimizes a linearized variance criterion. It does not
+            guarantee lower finite-noise error. All plans solve the same
+            three-coefficient measurement model.
+          </p>
+          <section aria-labelledby="sample-heading">
+            <h3 id="sample-heading">Inspect one saved realization</h3>
+            <label for="phase">True axial phase</label
+            ><select id="phase"></select>
+            <div
+              class="chart"
+              role="region"
+              aria-label="Saved intensity sample chart, horizontally scrollable"
+              tabindex="0"
+            >
+              <svg
+                id="sample"
+                viewBox="0 0 1040 320"
+                role="img"
+                aria-labelledby="sample-title"
+              ></svg>
+            </div>
+            <p id="sample-result"></p>
+            <p class="small">
+              Replicate zero from the saved archive. Pale points are twelve
+              potential simulated observations shared across policies; each fit
+              uses only its three selected frames. No new noise is generated
+              here.
+            </p>
+          </section>
+          <details>
+            <summary>Inspect all 220 design criteria</summary>
+            <label
+              ><input id="selected-only" type="checkbox" checked /> Show the
+              three selected policy designs only</label
+            >
+            <div
+              class="table-scroll"
+              role="region"
+              aria-label="Candidate angle designs"
+              tabindex="0"
+            >
+              <table>
+                <caption>
+                  Lower criterion is preferable under the assumed relative noise
+                  model
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Angles, degrees</th>
+                    <th scope="col">Criterion</th>
+                    <th scope="col">Used by</th>
+                  </tr>
+                </thead>
+                <tbody id="designs"></tbody>
+              </table>
+            </div>
+          </details>
+          <label for="note">Review note</label
+          ><textarea
+            id="note"
+            rows="3"
+            placeholder="Which calibration assumption would you test on a real sensor?"
+          ></textarea>
+          <p class="small">
+            Notes stay in this browser when storage is available. Export records
+            the authored profile, selected policy, metrics and sample.
+          </p>
+        </div>
+      </section>
+      <section id="study">
+        <h2>What this study establishes</h2>
+        <details>
+          <summary>Primary result and broader regressions</summary>
+          <p>
+            The registered setting uses matched gain, σ = 0.02 and degree of
+            polarization 0.2. The mean planned-minus-optimized-balanced error is
+            −0.092063°. Five profiles improve, seven tie and none worsen. The
+            paired profile-bootstrap interval is conditional on these twelve
+            authored profiles. Across all 288 settings, the planner is worse in
+            41. Low polarization and gain mismatch remain visible in the
+            workbench.
+          </p>
+        </details>
+        <details>
+          <summary>Same three-frame budget, stronger control</summary>
+          <p>
+            The fixed control uses 0°, 60° and 120°. The stronger control
+            selects the best of four rotated, evenly spaced triplets using the
+            same known noise profile. The planner selects from all 220 allowed
+            triplets. Each minimizes the same worst linearized phase-variance
+            criterion. Three observations determine three coefficients, so this
+            is a design-selection study, not a weighted-estimator advantage.
+          </p>
+        </details>
+        <details>
+          <summary>Execution and independent checks</summary>
+          <p>
+            The simulation covers 12 authored profiles, 2,640 candidate-design
+            checks, 288 settings and 1,327,104 phase fits. An independent
+            cofactor checker reconstructs every design calculation, phase
+            estimate, error metric, invalid-fit count and bootstrap interval. A
+            fresh run reproduced all four saved output files byte for byte.
+            Negative Gaussian observations and nonphysical coefficient fits are
+            retained, not filtered away.
+          </p>
+        </details>
+        <details>
+          <summary>Paper, missing artifacts and limits</summary>
+          <p>
+            <a
+              href="https://openaccess.thecvf.com/content_iccv_2015/papers/Kadambi_Polarized_3D_High-Quality_ICCV_2015_paper.pdf"
+              >Polarized 3D, ICCV 2015</a
+            >, by Achuta Kadambi, Vage Taamazyan, Boxin Shi and Ramesh Raskar,
+            supplies the sinusoidal measurement equation. The original project
+            page returns 404; its code, capture data and supplement were not
+            obtained. This project does not reproduce graph cuts, normal
+            disambiguation, refractive correction, surface integration, depth
+            fusion or laser-scanner results. No hardware improvement, clinical
+            use, affiliation or endorsement is claimed.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Harsh Kashyap · Authored simulation, with the measurement assumptions and
+      regressions retained.
+    </footer>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
