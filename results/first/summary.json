@@ -1,0 +1,30 @@
+{
+  "profiles": 12,
+  "settings": 288,
+  "trial_conditions": 442368,
+  "policy_fits": 1327104,
+  "designs_checked": 2640,
+  "primary_planned_minus_rotated_degrees": -0.09206339460584212,
+  "primary_conditional_profile_bootstrap_ci": [
+    -0.17230431467123433,
+    -0.02369660553303765
+  ],
+  "primary_profiles_better": 5,
+  "primary_profiles_worse": 0,
+  "primary_profiles_tied": 7,
+  "primary_per_profile": {
+    "uniform": 0.0,
+    "sector-0": 0.0,
+    "sector-30": 0.0,
+    "sector-60": 0.0,
+    "sector-90": 0.0,
+    "sector-120": 0.0,
+    "sector-150": 0.0,
+    "smooth-0": -0.25574739238434674,
+    "smooth-45": -0.14795741541207885,
+    "smooth-90": -0.036930356286670296,
+    "smooth-135": -0.2843592663964518,
+    "two-sectors": -0.37976630479055773
+  },
+  "scope": "Authored Gaussian measurement simulation only; no original capture/code/depth reconstruction or hardware gain."
+}
