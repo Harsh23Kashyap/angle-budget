@@ -32,7 +32,7 @@ body.light {
   --panel: #fcf9f1;
   --ink: #302337;
   --muted: #635566;
-  --line: #9d8c9f;
+  --line: #847286;
   --gold: #765113;
   --clay: #993f2e;
   --control: #e9e0ec;
@@ -58,9 +58,7 @@ select {
 }
 button {
   cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  transition: transform 120ms ease;
 }
 button:hover {
   border-color: var(--gold);
@@ -221,6 +219,7 @@ hr {
   margin: 25px 0;
 }
 fieldset {
+  min-width: 0;
   border: 0;
   padding: 0;
   margin: 0;
@@ -234,6 +233,7 @@ label {
 }
 fieldset div {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .review-grid {
@@ -285,18 +285,18 @@ fieldset div {
 .chart svg {
   display: block;
   width: 100%;
-  min-width: 680px;
-  height: auto;
+  min-width: 0;
+  height: 290px;
 }
 .chart svg text {
   fill: var(--ink);
   font:
-    13px "Manrope",
+    14px "Manrope",
     sans-serif;
 }
 .chart svg .grid {
   stroke: var(--line);
-  opacity: 0.6;
+  opacity: 1;
 }
 .multi-line {
   stroke: var(--clay);
@@ -481,12 +481,15 @@ footer {
 .instrument-grid section {
   min-width: 0;
 }
-.dial-chart svg {
-  min-width: 360px;
+.dial-chart {
   max-width: 420px;
 }
+.dial-chart svg {
+  min-width: 0;
+  max-width: 100%;
+}
 #sample {
-  min-width: 850px;
+  min-width: 0;
 }
 .fixed-line {
   stroke: var(--muted);
@@ -568,5 +571,95 @@ h3 {
   }
   .scores dd {
     font-size: 22px;
+  }
+}
+
+#dial {
+  height: 352px;
+}
+#replay-status {
+  min-height: 4.95em;
+}
+#note-status {
+  min-height: 1.65em;
+}
+.profile-grid button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.plot-legend li::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-top: 3px solid var(--gold);
+}
+.plot-legend .fixed::before {
+  border-top-style: dotted;
+  border-color: var(--muted);
+}
+.plot-legend .rotated::before {
+  border-top-style: dashed;
+  border-color: #63bacd;
+}
+body.light .plot-legend .rotated::before {
+  border-color: #146477;
+}
+@media (max-width: 360px) {
+  .scores {
+    grid-template-columns: 1fr;
+  }
+  .scores div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .scores dd {
+    font-size: 22px;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+}
+@media print {
+  body,
+  body.light {
+    background: white;
+    color: #101d29;
+  }
+  header,
+  .skip,
+  #replay,
+  #json,
+  #csv,
+  #retry {
+    display: none;
+  }
+  .opening,
+  .instrument-grid {
+    display: block;
+  }
+  .chart,
+  .table-scroll {
+    overflow: visible;
+  }
+  table {
+    min-width: 0;
   }
 }

@@ -4,9 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Angle Budget · Three simulated exposures</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101d29'/%3E%3Cpath d='M6 24a10 10 0 0 1 20 0M16 24V10m0 14L7 18m9 6 8-7' fill='none' stroke='%23e2e887' stroke-width='2'/%3E%3C/svg%3E"
+    />
     <meta
       name="description"
-      content="An equal-frame-budget polarization measurement study related to Achuta Kadambi’s work, with calibration-aware angle plans and explicit model limits."
+      content="An equal-frame polarization simulation related to Achuta Kadambi’s work, with authored noise profiles, saved angle plans and explicit model limits."
     />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -63,11 +67,13 @@
         <div class="desk-heading">
           <div>
             <p class="eyebrow">Acquisition workbench · saved simulation</p>
-            <h2 id="desk-title">Choose a profile. Follow three frames.</h2>
+            <h2 id="desk-title" tabindex="-1">
+              Choose a profile. Follow three frames.
+            </h2>
           </div>
           <div>
             <button id="json" disabled>Export review</button>
-            <button id="csv" disabled>Download angle plan</button>
+            <button id="csv" disabled>Download simulation plan</button>
           </div>
         </div>
         <p id="status" role="status">Loading saved simulation…</p>
@@ -112,7 +118,6 @@
                 ><button data-value="planned">Noise-aware plan</button>
               </div>
             </fieldset>
-            <button id="replay">Replay three selected frames</button>
           </div>
           <p id="condition"></p>
           <dl class="scores" id="scores"></dl>
@@ -120,6 +125,10 @@
           <div class="instrument-grid">
             <section>
               <h3>Selected filter angles</h3>
+              <button id="replay" disabled>Replay three selected frames</button>
+              <p id="replay-status" class="small" role="status">
+                No frame highlighted.
+              </p>
               <div
                 class="chart dial-chart"
                 role="region"
@@ -133,6 +142,7 @@
                   aria-labelledby="dial-title"
                 ></svg>
               </div>
+              <p id="noise-scale" class="small"></p>
               <p id="angles"></p>
             </section>
             <section>
@@ -140,7 +150,7 @@
               <div
                 class="chart"
                 role="region"
-                aria-label="Phase error chart, horizontally scrollable"
+                aria-label="Phase error chart"
                 tabindex="0"
               >
                 <svg
@@ -150,12 +160,42 @@
                   aria-labelledby="errors-title"
                 ></svg>
               </div>
+              <ul class="plot-legend" aria-label="Phase error policies">
+                <li class="fixed">Fixed balanced · dotted</li>
+                <li class="rotated">Optimized balanced · dashed</li>
+                <li class="planned">Noise-aware plan · solid</li>
+              </ul>
               <p class="small">
                 Mean absolute axial error in degrees, over 128 replicates at
                 each true phase. All three policies are shown on the same axis.
               </p>
             </section>
           </div>
+          <details>
+            <summary>Read all twelve phase-error comparisons</summary>
+            <div
+              class="table-scroll"
+              role="region"
+              tabindex="0"
+              aria-label="Saved phase errors"
+            >
+              <table>
+                <caption>
+                  Mean absolute axial error in degrees; six-decimal display,
+                  full precision in the review export.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">True phase, degrees</th>
+                    <th scope="col">Fixed balanced</th>
+                    <th scope="col">Optimized balanced</th>
+                    <th scope="col">Noise-aware plan</th>
+                  </tr>
+                </thead>
+                <tbody id="phase-values"></tbody>
+              </table>
+            </div>
+          </details>
           <p class="small">
             The planner minimizes a linearized variance criterion. It does not
             guarantee lower finite-noise error. All plans solve the same
@@ -168,7 +208,7 @@
             <div
               class="chart"
               role="region"
-              aria-label="Saved intensity sample chart, horizontally scrollable"
+              aria-label="Saved intensity sample chart"
               tabindex="0"
             >
               <svg
@@ -178,6 +218,10 @@
                 aria-labelledby="sample-title"
               ></svg>
             </div>
+            <p class="small">
+              Dashed: ideal sinusoid. Solid: the selected three-frame fit.
+              Larger points are the three selected observations.
+            </p>
             <p id="sample-result"></p>
             <p class="small">
               Replicate zero from the saved archive. Pale points are twelve
@@ -187,10 +231,39 @@
             </p>
           </section>
           <details>
+            <summary>
+              Read the authored noise profile and saved observations
+            </summary>
+            <div
+              class="table-scroll"
+              role="region"
+              tabindex="0"
+              aria-label="Saved potential observations"
+            >
+              <table>
+                <caption>
+                  Twelve potential simulated observations, replicate zero at the
+                  selected true phase. Only three selected observations enter
+                  the fit. Values round to six decimals; export retains full
+                  precision.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Angle, degrees</th>
+                    <th scope="col">Relative noise σ</th>
+                    <th scope="col">Saved observation</th>
+                    <th scope="col">Selected for fit</th>
+                  </tr>
+                </thead>
+                <tbody id="observations"></tbody>
+              </table>
+            </div>
+          </details>
+          <details>
             <summary>Inspect all 220 design criteria</summary>
             <label
               ><input id="selected-only" type="checkbox" checked /> Show the
-              three selected policy designs only</label
+              policy choices only</label
             >
             <div
               class="table-scroll"
@@ -220,6 +293,7 @@
             rows="3"
             placeholder="Which calibration assumption would you test on a real sensor?"
           ></textarea>
+          <p id="note-status" class="small" role="status"></p>
           <p class="small">
             Notes stay in this browser when storage is available. Export records
             the authored profile, selected policy, metrics and sample.

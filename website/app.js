@@ -13,14 +13,16 @@ let data,
   gain = 0,
   arm = "planned",
   phase = 0,
-  timer = null;
+  timer = null,
+  epoch = 0,
+  frameIndex = -1,
+  noteKey = null;
+const notes = new Map(),
+  motion = matchMedia("(prefers-reduced-motion: reduce)");
 function stop() {
   clearInterval(timer);
   timer = null;
-  if ($("#replay")) $("#replay").textContent = "Replay three selected frames";
-  document
-    .querySelectorAll(".frame-active")
-    .forEach((e) => e.setAttribute("class", "frame-dot"));
+  replayLabel();
 }
 function svg(parent, name, attrs, text) {
   const e = document.createElementNS(ns, name);
@@ -35,6 +37,8 @@ function line(parent, values, x, y, cls) {
     class: cls,
     fill: "none",
     "stroke-width": 2.5,
+    "stroke-dasharray":
+      cls === "fixed-line" ? "3 4" : cls === "rotated-line" ? "8 4" : "none",
   });
 }
 function dial(p) {
@@ -46,8 +50,14 @@ function dial(p) {
     { id: "dial-title" },
     "Three selected polarizer angles and authored relative noise profile",
   );
+  const width = chart.parentElement.clientWidth,
+    cx = width / 2,
+    cy = 176,
+    radius = Math.min(130, (width - 84) / 2),
+    height = 352;
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svg(chart, "path", {
-    d: "M70 210A140 140 0 0 1 350 210",
+    d: `M${cx - radius} ${cy}A${radius} ${radius} 0 0 1 ${cx + radius} ${cy}`,
     class: "grid",
     fill: "none",
     "stroke-width": 2,
@@ -57,11 +67,11 @@ function dial(p) {
   ).relative_sigma;
   for (let i = 0; i < 12; i++) {
     const a = (data.config.angles_degrees[i] * Math.PI) / 180,
-      x = 210 + 140 * Math.cos(a),
-      y = 210 - 140 * Math.sin(a),
+      x = cx + radius * Math.cos(a),
+      y = cy - radius * Math.sin(a),
       chosen = p.indices.includes(i);
     svg(chart, "path", {
-      d: `M210 210L${x} ${y}`,
+      d: `M${cx} ${cy}L${x} ${y}`,
       class: chosen ? "planned-line" : "grid",
       "stroke-width": chosen ? 3 : 1,
     });
@@ -75,20 +85,36 @@ function dial(p) {
     svg(
       chart,
       "text",
-      { x: 210 + 163 * Math.cos(a) - 8, y: 210 - 163 * Math.sin(a) + 4 },
+      {
+        x: cx + (radius + 24) * Math.cos(a),
+        y: cy - (radius + 24) * Math.sin(a) + 5,
+        "text-anchor": "middle",
+      },
       data.config.angles_degrees[i] + "°",
     );
-    const bx = 30 + i * 30;
+    const step = (width - 48) / 12,
+      bx = 24 + i * step;
     svg(chart, "rect", {
       x: bx,
-      y: 310 - noise[i] * 9,
-      width: 20,
+      y: 296 - noise[i] * 9,
+      width: step - 5,
       height: noise[i] * 9,
       fill: chosen ? "var(--gold)" : "var(--muted)",
+      "data-noise": i,
     });
+    if ([0, 3, 6, 9, 11].includes(i))
+      svg(
+        chart,
+        "text",
+        { x: bx + (step - 5) / 2, y: 322, "text-anchor": "middle" },
+        data.config.angles_degrees[i] + "°",
+      );
   }
-  svg(chart, "text", { x: 28, y: 338 }, "Relative noise σ · fixed 0–5 scale");
+  $("#noise-scale").textContent =
+    "Relative noise σ · fixed 0–5 scale. Bars follow increasing angle; table below lists all twelve.";
+  replayHighlight();
 }
+
 function errors(r) {
   const chart = $("#errors");
   chart.replaceChildren();
@@ -104,12 +130,19 @@ function errors(r) {
         Math.max(...arms.flatMap((a) => r.metrics[a].phase_mean_errors)) / 5,
       ) * 5,
     ),
-    x = (a) => 60 + (a / 165) * 650,
-    y = (v) => 270 - (v / max) * 215;
+    width = chart.parentElement.clientWidth,
+    x = (a) => 58 + (a / 165) * (width - 80),
+    y = (v) => 236 - (v / max) * 200;
+  chart.setAttribute("viewBox", `0 0 ${width} 290`);
   for (let i = 0; i < 5; i++) {
     const v = (max * i) / 4;
-    svg(chart, "path", { d: `M60 ${y(v)}H710`, class: "grid" });
-    svg(chart, "text", { x: 4, y: y(v) + 4 }, v.toFixed(1) + "°");
+    svg(chart, "path", { d: `M58 ${y(v)}H${width - 22}`, class: "grid" });
+    svg(
+      chart,
+      "text",
+      { x: 50, y: y(v) + 5, "text-anchor": "end" },
+      v.toFixed(1) + "°",
+    );
   }
   for (const a of arms)
     line(
@@ -119,11 +152,29 @@ function errors(r) {
       y,
       a + "-line",
     );
-  for (const a of [0, 45, 90, 135, 165])
-    svg(chart, "text", { x: x(a) - 6, y: 300 }, a + "°");
-  for (const [i, a] of arms.entries())
-    svg(chart, "text", { x: 35 + i * 235, y: 335 }, labels[a]);
+  for (const a of width < 440 ? [0, 90, 165] : [0, 45, 90, 135, 165])
+    svg(chart, "text", { x: x(a), y: 262, "text-anchor": "middle" }, a + "°");
+  svg(
+    chart,
+    "text",
+    { x: width / 2, y: 286, "text-anchor": "middle" },
+    "True axial phase",
+  );
+  $("#phase-values").replaceChildren();
+  for (let i = 0; i < 12; i++) {
+    const row = document.createElement("tr");
+    for (const value of [
+      i * 15,
+      ...arms.map((a) => r.metrics[a].phase_mean_errors[i].toFixed(6)),
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.append(td);
+    }
+    $("#phase-values").append(row);
+  }
 }
+
 function sample(r, p) {
   const s = r.samples[phase],
     b = fit(s, p.indices, data.config.angles_degrees),
@@ -153,12 +204,19 @@ function sample(r, p) {
     lo = Math.min(0, ...values),
     hi = Math.max(...values),
     range = Math.max(hi - lo, 1e-6),
-    x = (a) => 70 + (a / 180) * 900,
-    y = (v) => 250 - ((v - lo) / range) * 205;
+    width = chart.parentElement.clientWidth,
+    x = (a) => 64 + (a / 180) * (width - 86),
+    y = (v) => 236 - ((v - lo) / range) * 200;
+  chart.setAttribute("viewBox", `0 0 ${width} 290`);
   for (let i = 0; i < 5; i++) {
     const v = lo + (range * i) / 4;
-    svg(chart, "path", { d: `M70 ${y(v)}H970`, class: "grid" });
-    svg(chart, "text", { x: 8, y: y(v) + 4 }, v.toFixed(2));
+    svg(chart, "path", { d: `M64 ${y(v)}H${width - 22}`, class: "grid" });
+    svg(
+      chart,
+      "text",
+      { x: 56, y: y(v) + 5, "text-anchor": "end" },
+      v.toFixed(2),
+    );
   }
   line(chart, ideal, x, y, "fixed-line");
   line(chart, fitted, x, y, "planned-line");
@@ -168,15 +226,36 @@ function sample(r, p) {
       cy: y(s.observations[i]),
       r: p.indices.includes(i) ? 6 : 3,
       class: p.indices.includes(i) ? "frame-dot" : "sample-dot",
+      "data-angle": i,
     });
-  for (const a of [0, 45, 90, 135, 180])
-    svg(chart, "text", { x: x(a) - 6, y: 278 }, a + "°");
+  for (const a of width < 440 ? [0, 90, 180] : [0, 45, 90, 135, 180])
+    svg(chart, "text", { x: x(a), y: 262, "text-anchor": "middle" }, a + "°");
   svg(
     chart,
     "text",
-    { x: 70, y: 310 },
-    "Grey: ideal model · yellow: fitted signal · larger points: selected frames",
+    { x: width / 2, y: 286, "text-anchor": "middle" },
+    "Polarizer angle",
   );
+  $("#observations").replaceChildren();
+  const noise = data.config.profiles.find(
+    (s) => s.id === profile,
+  ).relative_sigma;
+  for (let i = 0; i < 12; i++) {
+    const row = document.createElement("tr");
+    row.dataset.angle = i;
+    for (const value of [
+      data.config.angles_degrees[i],
+      noise[i].toFixed(6),
+      s.observations[i].toFixed(6),
+      p.indices.includes(i) ? "Yes" : "No",
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.append(td);
+    }
+    $("#observations").append(row);
+  }
+  replayHighlight();
   const estimate =
       (((0.5 * Math.atan2(b[2], b[1]) + Math.PI) % Math.PI) * 180) / Math.PI,
     error = Math.abs(((estimate - s.true_degrees + 270) % 180) - 90),
@@ -185,6 +264,7 @@ function sample(r, p) {
     `Saved replicate 0: estimated axial phase ${estimate.toFixed(3)}°, error ${error.toFixed(3)}°. ${invalid ? "Nonphysical coefficient fit retained." : "Coefficient fit satisfies the recorded physical bounds."}`;
 }
 function designs() {
+  if (!data) return;
   const p = data.plans.find((p) => p.profile === profile);
   $("#designs").replaceChildren();
   for (const e of p.designs) {
@@ -206,7 +286,10 @@ function designs() {
   }
 }
 function render() {
+  if (!data) return;
+  frameIndex = -1;
   stop();
+  $("#phase").value = String(phase);
   const r = selected(data, profile, sigma, rho, gain),
     p = plan(data, profile, arm);
   const focus = document.activeElement?.id;
@@ -217,6 +300,7 @@ function render() {
     b.textContent = s.id.replaceAll("-", " ");
     b.setAttribute("aria-pressed", String(s.id === profile));
     b.onclick = () => {
+      if (!data) return;
       profile = s.id;
       render();
     };
@@ -256,24 +340,44 @@ function render() {
   errors(r);
   sample(r, p);
   designs();
-  try {
-    $("#note").value = localStorage.getItem("angle-budget-" + r.id) || "";
-  } catch {
-    $("#note").value = "";
+  const key = "angle-budget-" + r.id;
+  if (key !== noteKey) {
+    noteKey = key;
+    try {
+      if (!notes.has(key)) notes.set(key, localStorage.getItem(key) || "");
+      $("#note-status").textContent = notes.get(key)
+        ? "Note restored for this tab."
+        : "No note for this setting yet.";
+    } catch {
+      $("#note-status").textContent =
+        "Browser storage unavailable. This tab keeps your note; export it before closing.";
+    }
+    $("#note").value = notes.get(key) || "";
   }
+  replayLabel();
   $("#status").textContent =
     `Verified ${r.id}, ${arm} policy. Saved authored simulation.`;
 }
 async function load() {
+  const request = ++epoch,
+    focus = document.activeElement?.id;
   stop();
+  data = null;
+  frameIndex = -1;
   $("#workspace").hidden = true;
-  $("#json").disabled = $("#csv").disabled = true;
+  $("#json").disabled = $("#csv").disabled = $("#replay").disabled = true;
   $("#retry").hidden = true;
+  $("#status").textContent = "Loading and verifying saved simulation…";
   try {
     const a = await fetch("release.json");
     if (!a.ok) throw Error("release.json returned " + a.status);
-    const pin = await a.json(),
-      r = await fetch("data.json");
+    const pin = await a.json();
+    if (
+      pin.data_sha256 !==
+      "10c3033a0cc32b84fb6b7f47897f771044179e8db032055386ba7848ef2cef45"
+    )
+      throw Error("Unexpected saved-simulation pin");
+    const r = await fetch("data.json");
     if (!r.ok) throw Error("data.json returned " + r.status);
     const bytes = await r.arrayBuffer(),
       hash = Array.from(
@@ -281,16 +385,24 @@ async function load() {
         (x) => x.toString(16).padStart(2, "0"),
       ).join("");
     if (hash !== pin.data_sha256) throw Error("Saved simulation hash mismatch");
+    if (request !== epoch) return;
     data = JSON.parse(new TextDecoder().decode(bytes));
-    render();
     $("#workspace").hidden = false;
-    $("#json").disabled = $("#csv").disabled = false;
+    render();
+    $("#json").disabled = $("#csv").disabled = $("#replay").disabled = false;
+    if (
+      focus === "retry" &&
+      (document.activeElement === document.body ||
+        document.activeElement?.id === "retry")
+    )
+      $("#desk-title").focus();
   } catch (e) {
+    if (request !== epoch) return;
     data = null;
     $("#status").textContent =
       "Evidence unavailable: " +
       e.message +
-      ". Stale review hidden; exports disabled.";
+      ". Retry to verify the saved simulation again.";
     $("#retry").hidden = false;
   }
 }
@@ -301,6 +413,7 @@ for (let i = 0; i < 12; i++) {
   $("#phase").append(o);
 }
 $("#phase").onchange = () => {
+  if (!data) return;
   phase = +$("#phase").value;
   render();
 };
@@ -312,18 +425,22 @@ for (const [id, set] of [
 ])
   for (const b of document.querySelectorAll("#" + id + " button"))
     b.onclick = () => {
+      if (!data) return;
       set(b.dataset.value);
       render();
     };
 $("#selected-only").onchange = designs;
+$("#note").onfocus = stop;
 $("#note").oninput = () => {
-  if (data)
-    try {
-      localStorage.setItem(
-        "angle-budget-" + selected(data, profile, sigma, rho, gain).id,
-        $("#note").value,
-      );
-    } catch {}
+  if (!data || !noteKey) return;
+  notes.set(noteKey, $("#note").value);
+  try {
+    localStorage.setItem(noteKey, $("#note").value);
+    $("#note-status").textContent = "Note saved in this browser.";
+  } catch {
+    $("#note-status").textContent =
+      "Browser storage unavailable. This tab keeps your note; export it before closing.";
+  }
 };
 function download(body, name, type) {
   const url = URL.createObjectURL(new Blob([body], { type })),
@@ -364,35 +481,88 @@ $("#theme").onclick = () => {
   const light = document.body.classList.toggle("light");
   $("#theme").textContent = light ? "Dark mode" : "Light mode";
 };
+function replayLabel() {
+  $("#replay").textContent = timer
+    ? "Pause frame replay"
+    : motion.matches
+      ? "Next saved frame"
+      : "Replay three selected frames";
+  if (!data || frameIndex < 0) {
+    $("#replay-status").textContent = "No frame highlighted.";
+    return;
+  }
+  const p = plan(data, profile, arm),
+    r = selected(data, profile, sigma, rho, gain),
+    index = p.indices[frameIndex];
+  $("#replay-status").textContent =
+    `Frame ${frameIndex + 1} of 3: ${data.config.angles_degrees[index]}°, saved observation ${r.samples[phase].observations[index].toFixed(6)} at true phase ${phase * 15}°. ${timer ? "Playing." : "Paused."}`;
+}
+function replayHighlight() {
+  if (!data) return;
+  const p = plan(data, profile, arm),
+    active = frameIndex < 0 ? -1 : p.indices[frameIndex];
+  for (const e of document.querySelectorAll(
+    "#dial [data-angle],#sample [data-angle]",
+  ))
+    e.setAttribute(
+      "class",
+      +e.dataset.angle === active
+        ? "frame-active"
+        : p.indices.includes(+e.dataset.angle)
+          ? "frame-dot"
+          : "sample-dot",
+    );
+  replayLabel();
+}
 $("#replay").onclick = () => {
+  if (!data) return;
   if (timer) {
     stop();
     return;
   }
-  const p = plan(data, profile, arm);
-  let i = 0;
-  const step = () => {
-    document
-      .querySelectorAll(".frame-active")
-      .forEach((e) => e.setAttribute("class", "frame-dot"));
-    const dot = document.querySelector(
-      `#dial [data-angle="${p.indices[i++]}"]`,
-    );
-    dot?.setAttribute("class", "frame-active");
-  };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    step();
+  if (motion.matches) {
+    frameIndex = (frameIndex + 1) % 3;
+    replayHighlight();
     return;
   }
-  step();
+  frameIndex = 0;
+  replayHighlight();
   timer = setInterval(() => {
-    if (i >= 3) {
-      stop();
-      return;
+    frameIndex++;
+    if (frameIndex === 2) {
+      clearInterval(timer);
+      timer = null;
     }
-    step();
+    replayHighlight();
   }, 650);
-  $("#replay").textContent = "Stop frame replay";
+  replayLabel();
+};
+motion.addEventListener("change", stop);
+let resizeFrame;
+new ResizeObserver(() => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    if (!data) return;
+    const r = selected(data, profile, sigma, rho, gain),
+      p = plan(data, profile, arm);
+    dial(p);
+    errors(r);
+    sample(r, p);
+  });
+}).observe($(".instrument-grid"));
+$(".action").onclick = (event) => {
+  if (!data) return;
+  event.preventDefault();
+  history.replaceState(null, "", "#desk");
+  profile = "smooth-0";
+  sigma = 0.02;
+  rho = 0.2;
+  gain = 0;
+  arm = "planned";
+  phase = 0;
+  $("#selected-only").checked = true;
+  render();
+  $("#desk-title").focus();
 };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();
@@ -402,5 +572,5 @@ new IntersectionObserver(
     if (!e[0].isIntersecting) stop();
   },
   { threshold: 0.05 },
-).observe($("#desk"));
+).observe($("#dial").parentElement);
 load();
