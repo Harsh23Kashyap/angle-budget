@@ -358,15 +358,17 @@ function render() {
   $("#status").textContent =
     `Verified ${r.id}, ${arm} policy. Saved authored simulation.`;
 }
-async function load() {
-  const request = ++epoch,
-    focus = document.activeElement?.id;
+async function load(retrying = false) {
+  const retry = $("#retry");
+  if (retry.getAttribute("aria-disabled") === "true") return;
+  if (retrying) retry.setAttribute("aria-disabled", "true");
+  const request = ++epoch;
   stop();
   data = null;
   frameIndex = -1;
   $("#workspace").hidden = true;
   $("#json").disabled = $("#csv").disabled = $("#replay").disabled = true;
-  $("#retry").hidden = true;
+  if (!retrying) retry.hidden = true;
   $("#status").textContent = "Loading and verifying saved simulation…";
   try {
     const a = await fetch("release.json");
@@ -390,12 +392,8 @@ async function load() {
     $("#workspace").hidden = false;
     render();
     $("#json").disabled = $("#csv").disabled = $("#replay").disabled = false;
-    if (
-      focus === "retry" &&
-      (document.activeElement === document.body ||
-        document.activeElement?.id === "retry")
-    )
-      $("#desk-title").focus();
+    if (document.activeElement === retry) $("#desk-title").focus();
+    retry.hidden = true;
   } catch (e) {
     if (request !== epoch) return;
     data = null;
@@ -404,6 +402,8 @@ async function load() {
       e.message +
       ". Retry to verify the saved simulation again.";
     $("#retry").hidden = false;
+  } finally {
+    retry.removeAttribute("aria-disabled");
   }
 }
 for (let i = 0; i < 12; i++) {
@@ -476,7 +476,7 @@ $("#csv").onclick = () => {
       "text/csv",
     );
 };
-$("#retry").onclick = load;
+$("#retry").onclick = () => load(true);
 $("#theme").onclick = () => {
   const light = document.body.classList.toggle("light");
   $("#theme").textContent = light ? "Dark mode" : "Light mode";
