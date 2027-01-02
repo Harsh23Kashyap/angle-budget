@@ -298,6 +298,11 @@ fieldset div {
   stroke: var(--line);
   opacity: 1;
 }
+.chart svg .phase-guide {
+  fill: none;
+  stroke: var(--ink);
+  stroke-dasharray: 2 5;
+}
 .multi-line {
   stroke: var(--clay);
 }

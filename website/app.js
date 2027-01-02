@@ -144,6 +144,14 @@ function errors(r) {
       v.toFixed(1) + "°",
     );
   }
+  const selectedPhase = phase * 15;
+  svg(chart, "path", {
+    d: `M${x(selectedPhase)} 36V236`,
+    class: "phase-guide",
+  });
+  $("#phase-comparison").textContent = `At ${selectedPhase}°: ${arms
+    .map((a) => `${labels[a]} ${r.metrics[a].phase_mean_errors[phase].toFixed(3)}°`)
+    .join(" · ")}`;
   for (const a of arms)
     line(
       chart,
