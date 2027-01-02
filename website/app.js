@@ -310,7 +310,7 @@ function render() {
     b.onclick = () => {
       if (!data) return;
       profile = s.id;
-      render();
+      void load(true, b.id);
     };
     $("#profiles").append(b);
   }
@@ -366,7 +366,60 @@ function render() {
   $("#status").textContent =
     `Verified ${r.id}, ${arm} policy. Saved authored simulation.`;
 }
-async function load(retrying = false) {
+const indexedProfiles = Boolean(document.querySelector('meta[name="profile-index-version"]'));
+let indexData, releasePin, routeResolved = false;
+const profileCache = new Map();
+
+async function checkedJson(path, expected) {
+  const response = await fetch(path);
+  if (!response.ok) throw Error(path + " returned " + response.status);
+  const bytes = await response.arrayBuffer();
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    byte => byte.toString(16).padStart(2,"0")).join("");
+  if (hash !== expected) throw Error("Saved simulation hash mismatch");
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function restoreLinkedSetting(source) {
+  if (routeResolved) return;
+  const caseId = new URLSearchParams(location.search).get("case");
+  const saved = source.cases.find(setting=>setting.id===caseId);
+  if (saved) {
+    profile = saved.profile;
+    sigma = saved.sigma;
+    rho = saved.rho;
+    gain = saved.gain_ripple;
+  }
+  routeResolved = true;
+}
+async function selectedProfile() {
+  if (!releasePin) {
+    const response = await fetch("release.json", {cache:"no-store"});
+    if (!response.ok) throw Error("release.json returned " + response.status);
+    const pin = await response.json();
+    if (pin.data_sha256 !== "10c3033a0cc32b84fb6b7f47897f771044179e8db032055386ba7848ef2cef45")
+      throw Error("Unexpected saved-simulation pin");
+    releasePin = pin;
+  }
+  if (!indexedProfiles) {
+    const full = await checkedJson("data.json",releasePin.data_sha256);
+    restoreLinkedSetting(full);
+    return full;
+  }
+  indexData ??= await checkedJson("profile-index.json",releasePin.profile_index_sha256);
+  restoreLinkedSetting(indexData);
+  const entry = indexData.profiles[profile];
+  if (!entry) throw Error("Unknown saved profile");
+  if (!profileCache.has(profile)) {
+    const packet = await checkedJson(entry.file,entry.sha256);
+    if (packet.profile !== profile || packet.plans.length !== 1 || packet.cases.length !== 24)
+      throw Error("The saved profile did not match the selection");
+    profileCache.set(profile,packet);
+    if (profileCache.size > 4) profileCache.delete(profileCache.keys().next().value);
+  }
+  const {config,summary} = indexData;
+  return {config,summary,...profileCache.get(profile)};
+}
+async function load(retrying = false, focusId = "") {
   const retry = $("#retry");
   if (retry.getAttribute("aria-disabled") === "true") return;
   if (retrying) retry.setAttribute("aria-disabled", "true");
@@ -379,38 +432,14 @@ async function load(retrying = false) {
   if (!retrying) retry.hidden = true;
   $("#status").textContent = "Loading and verifying saved simulation…";
   try {
-    const a = await fetch("release.json");
-    if (!a.ok) throw Error("release.json returned " + a.status);
-    const pin = await a.json();
-    if (
-      pin.data_sha256 !==
-      "10c3033a0cc32b84fb6b7f47897f771044179e8db032055386ba7848ef2cef45"
-    )
-      throw Error("Unexpected saved-simulation pin");
-    const r = await fetch("data.json");
-    if (!r.ok) throw Error("data.json returned " + r.status);
-    const bytes = await r.arrayBuffer(),
-      hash = Array.from(
-        new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-        (x) => x.toString(16).padStart(2, "0"),
-      ).join("");
-    if (hash !== pin.data_sha256) throw Error("Saved simulation hash mismatch");
+    const selected = await selectedProfile();
     if (request !== epoch) return;
-    data = JSON.parse(new TextDecoder().decode(bytes));
-    if (!retrying) {
-      const caseId = new URLSearchParams(location.search).get("case");
-      const saved = data.cases.find((setting) => setting.id === caseId);
-      if (saved) {
-        profile = saved.profile;
-        sigma = saved.sigma;
-        rho = saved.rho;
-        gain = saved.gain_ripple;
-      }
-    }
+    data = selected;
     $("#workspace").hidden = false;
     render();
     $("#json").disabled = $("#csv").disabled = $("#replay").disabled = false;
     if (document.activeElement === retry) $("#desk-title").focus();
+    else if (focusId && document.activeElement === document.body) document.getElementById(focusId)?.focus();
     retry.hidden = true;
   } catch (e) {
     if (request !== epoch) return;
@@ -582,8 +611,7 @@ $(".action").onclick = (event) => {
   arm = "planned";
   phase = 0;
   $("#selected-only").checked = true;
-  render();
-  $("#desk-title").focus();
+  void load(true, "desk-title");
 };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stop();

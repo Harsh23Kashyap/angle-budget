@@ -32,6 +32,7 @@ jobs:
           node --check website/app.js
           node --check website/engine.mjs
           node study/check_site.mjs
+          python study/project_profiles.py --check
           python study/check_seals.py
           python - <<'PYCODE'
           from pathlib import Path
