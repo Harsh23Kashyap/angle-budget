@@ -397,6 +397,16 @@ async function load(retrying = false) {
     if (hash !== pin.data_sha256) throw Error("Saved simulation hash mismatch");
     if (request !== epoch) return;
     data = JSON.parse(new TextDecoder().decode(bytes));
+    if (!retrying) {
+      const caseId = new URLSearchParams(location.search).get("case");
+      const saved = data.cases.find((setting) => setting.id === caseId);
+      if (saved) {
+        profile = saved.profile;
+        sigma = saved.sigma;
+        rho = saved.rho;
+        gain = saved.gain_ripple;
+      }
+    }
     $("#workspace").hidden = false;
     render();
     $("#json").disabled = $("#csv").disabled = $("#replay").disabled = false;
@@ -561,7 +571,10 @@ new ResizeObserver(() => {
 $(".action").onclick = (event) => {
   if (!data) return;
   event.preventDefault();
-  history.replaceState(null, "", "#desk");
+  const url = new URL(location.href);
+  url.searchParams.delete("case");
+  url.hash = "desk";
+  history.replaceState(null, "", url);
   profile = "smooth-0";
   sigma = 0.02;
   rho = 0.2;
