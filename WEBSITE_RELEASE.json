@@ -2,7 +2,12 @@
   "app.js": "15e4cbfbc7b112185b6a751d73d06143a8e354ea97e4d12db6eb0acc93b51053",
   "data.json": "10c3033a0cc32b84fb6b7f47897f771044179e8db032055386ba7848ef2cef45",
   "engine.mjs": "12cf6e6c14725dee7545ce5b68a4c80ec04d48a83bf1d8b1ca2b6de959180f8d",
-  "index.html": "668e6c9c31dd0e7abe84685868f6f63c7c93c23ac17fb5e3224d4c45370079ba",
+  "fonts/README.txt": "3c4edc577b0b7817ab3c6e72a2aa064b3e6ea70603dba96b0a535577e434bb03",
+  "fonts/manrope-OFL.txt": "d6a309fcfb963d329a93baf9df66fa5f3c23a4be2b5f67edf24d6cafecde12ac",
+  "fonts/manrope-normal-400-650.woff2": "430cbb711eaf1bde2ae8d85c72c1bb8f147dc0a4e1fe112d9ef3c8cf1b3d40b6",
+  "fonts/unbounded-OFL.txt": "0ffe0a13450d66fcb678824aac041cdc41a3423f153b778feff2167624e67bb2",
+  "fonts/unbounded-normal-400-500.woff2": "dd4cc6f723a162bbc5f7a4a6a2ae3f66db3403e20bfa9884b11899103d76491a",
+  "index.html": "f364fc2737f7b94198d70e8b5bc8f670ba30bc34b11ab650c70085bec3b5ee8d",
   "profile-index.json": "5f8ae6cc53f57908a9c8713a575d22891a4563b0170070b8f3b625f29f849717",
   "profiles/sector-0.json": "6f9e47d7ecb6d6032b9e3d7a34108d57f5db55e1f75f6549f6f3f1dab2aaa881",
   "profiles/sector-120.json": "2cc665c1b203b379d5d8b471e1158fdf4f5b5054a8a8d8a61d729ebe92baf208",
@@ -17,5 +22,5 @@
   "profiles/two-sectors.json": "93ca423f0756a812614108557e92fde30e978c5c2766afae5ba21f3fe86a53de",
   "profiles/uniform.json": "06c03040a3282dc59ed3155bb44c9c1113c0222a9ba1cc549fcc078f88d41d18",
   "release.json": "132576d3f10d3c28f532fb31911d683877a549342cf3a69f33118a175a1be7d2",
-  "style.css": "24134202d8e633012f76709b1bed81ca01f161fe701a6d20e9fc3d66445edcdb"
+  "style.css": "a8f36207b454de21151c7e30b9144ea8393abea5096ff360d000c4f1563b656d"
 }
